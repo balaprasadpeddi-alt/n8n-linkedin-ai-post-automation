@@ -1,0 +1,251 @@
+{
+  "name": "LinkedIn Image Post Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "person": "jQ9ZBC9AGA",
+        "text": "={{ $json.postText }}\n",
+        "shareMediaCategory": "IMAGE",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        704,
+        320
+      ],
+      "id": "29b83676-76b9-41f4-bd22-fb5adaaf1bce",
+      "name": "Create a post",
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "Im8mOcmdIWoed1wU",
+          "name": "LinkedIn account 65"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "formTitle": "LinkedIn Content Creation",
+        "formDescription": "Post about Artificial Intelligence",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Post Idea"
+            },
+            {
+              "fieldLabel": "Style",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Funny"
+                  },
+                  {
+                    "option": "Contrary"
+                  },
+                  {
+                    "option": "Informative"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Company Name"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        -336,
+        320
+      ],
+      "id": "b2f3f858-5296-4624-a498-082731ccc872",
+      "name": "On form submission",
+      "webhookId": "aa0f1e9b-99e8-4f93-98a4-215fe3958181"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.5 Flash Lite"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Write an engaging, professional LinkedIn post about \"{{ $('On form submission').item.json['Post Idea'] }}\".\n\nFollow these rules:\n1. Adopt a {{ $('On form submission').item.json['Style'] }} tone and style.\n2. Start with a strong, attention-grabbing hook related to the topic.\n3. Connect the topic to a broader professional, industry, innovation, or real-world insight.\n4. Keep the tone authentic, insightful, and easy to read with short paragraphs or 2-3 bullet points.\n5. End with an engaging question to encourage comments from connections.\n6. Add 3 to 5 relevant hashtags at the bottom.\n7. Keep the total length under 1,500 characters.\n\nImportant: Do not include any introductory phrases (like \"Here is your post\") or explanations. Output ONLY the final LinkedIn post text.\nDo not use any markdown formatting like ** (double asterisks) or # for headings. Use plain text only.\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -160,
+        320
+      ],
+      "id": "91f68ae6-4176-40be-aa7b-c87ede04a872",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Wb2JJfxJxfHxPExx",
+          "name": "Google Gemini(PaLM) Api account 166"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "result.image",
+        "options": {
+          "fileName": "post-image.jpg",
+          "mimeType": "image/jpeg"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        336,
+        320
+      ],
+      "id": "9011812e-74f8-465a-a116-3df83e5c8f0b",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.cloudflare.com/client/v4/accounts/d941b334d077199563326c93bddac2df/ai/run/@cf/black-forest-labs/flux-1-schnell\n",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_CLOUDFLARE_API_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"prompt\": \"Create a clean, modern, high-resolution LinkedIn post graphic about {{ $('On form submission').item.json['Post Idea'] }} in {{ $('On form submission').item.json['Style'] }} style. No text.\"\n}\n",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        128,
+        320
+      ],
+      "id": "31b8047b-dbb0-4168-85d8-9782dc319fd0",
+      "name": "Cloudflare.AI"
+    },
+    {
+      "parameters": {
+        "jsCode": "const imageItem = $input.first();\nconst postText = $('Message a model').first().json.content.parts[0].text;\n\nreturn [\n  {\n    json: {\n      postText: postText\n    },\n    binary: imageItem.binary\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        320
+      ],
+      "id": "cfd5060b-70af-4009-a606-d28446639690",
+      "name": "Code Node"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Cloudflare.AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Code Node",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cloudflare.AI": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Node": {
+      "main": [
+        [
+          {
+            "node": "Create a post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "23390920-fd9a-44b2-9237-5d894933fb51",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e99e0d1157c9445a053edb1d8bcb3c19869f806f2b50808813faa4f314de9dd4"
+  },
+  "nodeGroups": [],
+  "id": "Px4DeGuu8jjgWOfc",
+  "tags": [
+    {
+      "updatedAt": "2025-12-14T03:05:03.434Z",
+      "createdAt": "2025-12-14T03:05:03.434Z",
+      "id": "zxsnVdtgBqzZnOQi",
+      "name": "Linkedin Post Generator"
+    },
+    {
+      "updatedAt": "2026-06-19T04:13:47.641Z",
+      "createdAt": "2026-06-19T04:13:47.641Z",
+      "id": "pkMWJ2qQuaMDzK5B",
+      "name": "Image Hugging Face"
+    }
+  ]
+}
